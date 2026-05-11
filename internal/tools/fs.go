@@ -26,6 +26,31 @@ func writeFile(path, content string) string {
 	return "file written successfully"
 }
 
+// patchFile replaces a specific block of text to avoid full file rewrites
+func patchFile(path, search, replace string) string {
+	fmt.Printf("\033[36m>> patching file: %s\033[0m\n", path)
+
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return fmt.Sprintf("error reading file: %v", err)
+	}
+
+	content := string(data)
+	if !strings.Contains(content, search) {
+		return "error: exact search string not found in file. ensure indents and line breaks match perfectly."
+	}
+
+	// replace only the first occurrence to be safe
+	newContent := strings.Replace(content, search, replace, 1)
+
+	err = os.WriteFile(path, []byte(newContent), 0644)
+	if err != nil {
+		return fmt.Sprintf("error writing file: %v", err)
+	}
+
+	return "file patched successfully"
+}
+
 // listDirectory ...
 func listDirectory(path string) string {
 	fmt.Printf("\033[36m>> listing directory: %s\033[0m\n", path)

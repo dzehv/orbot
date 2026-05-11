@@ -27,7 +27,7 @@ func DefineTools() []api.Tool {
 			Type: "function",
 			Function: api.Function{
 				Name:        "write_file",
-				Description: "writes new content to file",
+				Description: "writes new content to file (full overwrite). use carefully on small files.",
 				Parameters: map[string]any{
 					"type": "object",
 					"properties": map[string]any{
@@ -35,6 +35,22 @@ func DefineTools() []api.Tool {
 						"content": map[string]string{"type": "string", "description": "content to write"},
 					},
 					"required": []string{"path", "content"},
+				},
+			},
+		},
+		{
+			Type: "function",
+			Function: api.Function{
+				Name:        "patch_file",
+				Description: "replaces a specific block of text in a file with new content. prefer this over write_file for large files.",
+				Parameters: map[string]any{
+					"type": "object",
+					"properties": map[string]any{
+						"path":    map[string]string{"type": "string", "description": "relative path"},
+						"search":  map[string]string{"type": "string", "description": "exact text block to replace. must match exactly including indents."},
+						"replace": map[string]string{"type": "string", "description": "new text block to insert"},
+					},
+					"required": []string{"path", "search", "replace"},
 				},
 			},
 		},
@@ -110,6 +126,8 @@ func ExecuteTool(name, args string) string {
 		return readFile(params["path"])
 	case "write_file":
 		return writeFile(params["path"], params["content"])
+	case "patch_file":
+		return patchFile(params["path"], params["search"], params["replace"])
 	case "execute_command":
 		return executeCommand(params["command"])
 	case "list_directory":
