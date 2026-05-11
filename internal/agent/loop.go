@@ -6,29 +6,74 @@ import (
 	"orbot/internal/tools"
 )
 
-// ProcessTurn handles tool execution loop until a text response is reached
+// ProcessTurn handles streaming tool execution loop until a text response is reached
 func ProcessTurn(apiKey string, req *api.Request) {
 	for {
-		resp, err := api.SendRequest(apiKey, *req)
+		var fullContent string
+		toolCallMap := make(map[int]*api.ToolCall)
+
+		fmt.Print("\n\033[32magent:\033[0m ")
+
+		err := api.SendStreamRequest(apiKey, *req, func(chunk *api.StreamResponse) {
+			if len(chunk.Choices) == 0 {
+				return
+			}
+			delta := chunk.Choices[0].Delta
+
+			// stream regular text to console
+			if delta.Content != nil && *delta.Content != "" {
+				fmt.Print(*delta.Content)
+				fullContent += *delta.Content
+			}
+
+			// aggregate tool call chunks
+			for _, tcChunk := range delta.ToolCalls {
+				idx := tcChunk.Index
+				if _, exists := toolCallMap[idx]; !exists {
+					toolCallMap[idx] = &api.ToolCall{
+						ID:   tcChunk.ID,
+						Type: "function",
+					}
+				}
+				if tcChunk.Function.Name != "" {
+					toolCallMap[idx].Function.Name = tcChunk.Function.Name
+				}
+				if tcChunk.Function.Arguments != "" {
+					toolCallMap[idx].Function.Arguments += tcChunk.Function.Arguments
+				}
+			}
+		})
+
+		fmt.Println() // newline after stream finishes
+
 		if err != nil {
 			fmt.Printf("\033[31mrequest failed: %v\033[0m\n", err)
 			return
 		}
 
-		if len(resp.Choices) == 0 {
-			fmt.Println("\033[31merror: empty response from api\033[0m")
-			return
+		// convert aggregated map to slice
+		var finalToolCalls []api.ToolCall
+		for i := 0; i < len(toolCallMap); i++ {
+			if tc, ok := toolCallMap[i]; ok {
+				finalToolCalls = append(finalToolCalls, *tc)
+			}
 		}
 
-		msg := resp.Choices[0].Message
-		req.Messages = append(req.Messages, msg)
+		// append assistant's full response to history
+		assistantMsg := api.Message{
+			Role:      "assistant",
+			Content:   fullContent,
+			ToolCalls: finalToolCalls,
+		}
+		req.Messages = append(req.Messages, assistantMsg)
 
-		if len(msg.ToolCalls) == 0 {
-			fmt.Printf("\n\033[32magent:\033[0m %s\n", msg.Content)
+		// if no tools were called, the turn is complete
+		if len(finalToolCalls) == 0 {
 			break
 		}
 
-		for _, tc := range msg.ToolCalls {
+		// execute requested tools and append results
+		for _, tc := range finalToolCalls {
 			result := tools.ExecuteTool(tc.Function.Name, tc.Function.Arguments)
 
 			toolResponse := api.Message{
