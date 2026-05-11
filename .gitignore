@@ -1,0 +1,13 @@
+# Mac OS
+.DS_Store/
+
+# binaries
+orbot
+
+# emacs artifacts
+*~
+\#*\#
+.\#*
+
+# environment variables
+.env
