@@ -17,10 +17,7 @@ func DefineTools() []api.Tool {
 				Parameters: map[string]any{
 					"type": "object",
 					"properties": map[string]any{
-						"path": map[string]string{
-							"type":        "string",
-							"description": "relative path to file",
-						},
+						"path": map[string]string{"type": "string", "description": "relative path"},
 					},
 					"required": []string{"path"},
 				},
@@ -34,14 +31,8 @@ func DefineTools() []api.Tool {
 				Parameters: map[string]any{
 					"type": "object",
 					"properties": map[string]any{
-						"path": map[string]string{
-							"type":        "string",
-							"description": "relative path to file",
-						},
-						"content": map[string]string{
-							"type":        "string",
-							"description": "source code or text to write",
-						},
+						"path":    map[string]string{"type": "string", "description": "relative path"},
+						"content": map[string]string{"type": "string", "description": "content to write"},
 					},
 					"required": []string{"path", "content"},
 				},
@@ -51,16 +42,56 @@ func DefineTools() []api.Tool {
 			Type: "function",
 			Function: api.Function{
 				Name:        "execute_command",
-				Description: "executes a shell command and returns output",
+				Description: "executes a generic shell command",
 				Parameters: map[string]any{
 					"type": "object",
 					"properties": map[string]any{
-						"command": map[string]string{
-							"type":        "string",
-							"description": "shell command to execute",
-						},
+						"command": map[string]string{"type": "string", "description": "shell command"},
 					},
 					"required": []string{"command"},
+				},
+			},
+		},
+		{
+			Type: "function",
+			Function: api.Function{
+				Name:        "list_directory",
+				Description: "lists files and folders in a directory",
+				Parameters: map[string]any{
+					"type": "object",
+					"properties": map[string]any{
+						"path": map[string]string{"type": "string", "description": "directory path"},
+					},
+					"required": []string{"path"},
+				},
+			},
+		},
+		{
+			Type: "function",
+			Function: api.Function{
+				Name:        "search_code",
+				Description: "searches for a string or regex pattern in the project",
+				Parameters: map[string]any{
+					"type": "object",
+					"properties": map[string]any{
+						"pattern": map[string]string{"type": "string", "description": "search pattern"},
+						"path":    map[string]string{"type": "string", "description": "directory to search in, usually ."},
+					},
+					"required": []string{"pattern", "path"},
+				},
+			},
+		},
+		{
+			Type: "function",
+			Function: api.Function{
+				Name:        "git_action",
+				Description: "executes a git command (e.g. status, diff, log)",
+				Parameters: map[string]any{
+					"type": "object",
+					"properties": map[string]any{
+						"args": map[string]string{"type": "string", "description": "git arguments (e.g. 'diff HEAD')"},
+					},
+					"required": []string{"args"},
 				},
 			},
 		},
@@ -81,6 +112,12 @@ func ExecuteTool(name, args string) string {
 		return writeFile(params["path"], params["content"])
 	case "execute_command":
 		return executeCommand(params["command"])
+	case "list_directory":
+		return listDirectory(params["path"])
+	case "search_code":
+		return searchCode(params["pattern"], params["path"])
+	case "git_action":
+		return gitAction(params["args"])
 	default:
 		return "unknown tool"
 	}

@@ -3,6 +3,7 @@ package tools
 import (
 	"fmt"
 	"os"
+	"strings"
 )
 
 // readFile ...
@@ -23,4 +24,24 @@ func writeFile(path, content string) string {
 		return fmt.Sprintf("error writing file: %v", err)
 	}
 	return "file written successfully"
+}
+
+// listDirectory ...
+func listDirectory(path string) string {
+	fmt.Printf("\033[36m>> listing directory: %s\033[0m\n", path)
+	entries, err := os.ReadDir(path)
+	if err != nil {
+		return fmt.Sprintf("error reading directory: %v", err)
+	}
+
+	var sb strings.Builder
+	for _, entry := range entries {
+		info, err := entry.Info()
+		if err != nil {
+			continue
+		}
+		mode := info.Mode()
+		sb.WriteString(fmt.Sprintf("%s %9d %s\n", mode.String(), info.Size(), entry.Name()))
+	}
+	return sb.String()
 }
