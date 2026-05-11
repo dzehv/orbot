@@ -1,7 +1,7 @@
 .PHONY: build run clean
 
 build:
-	go build -o orbot ./cmd/orbot
+	go build -o orbot ./cmd/app
 
 run: build
 	./orbot
